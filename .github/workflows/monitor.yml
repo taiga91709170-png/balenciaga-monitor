@@ -1,0 +1,37 @@
+name: 👟 Balenciaga Hard Crocs Monitor
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'   # 5分ごとに実行
+  workflow_dispatch:          # GitHubから手動実行も可能
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write         # seen_items.json をコミットするために必要
+
+    steps:
+      - name: リポジトリをチェックアウト
+        uses: actions/checkout@v4
+
+      - name: Python 3.11 セットアップ
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 依存ライブラリをインストール
+        run: pip install requests beautifulsoup4 -q
+
+      - name: 監視スクリプトを実行
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: python balenciaga_monitor.py
+
+      - name: seen_items.json を保存（新着があった場合のみコミット）
+        run: |
+          git config user.name  "Hard Crocs Bot 👟"
+          git config user.email "taiga.91709170@gmail.com"
+          git add seen_items.json
+          git diff --staged --quiet || git commit -m "🔄 Update seen items [skip ci]"
+          git push
